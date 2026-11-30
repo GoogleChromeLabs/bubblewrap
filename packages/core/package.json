@@ -49,7 +49,7 @@
     "fetch-h2": "^2.5.1",
     "googleapis": "^81.0.0",
     "inquirer": "^9.0.7",
-    "jimp": "^0.22.7",
+    "jimp": "^2.2.2",
     "lodash": "^4.17.21",
     "mime-types": "^2.1.28",
     "node-fetch": "^2.6.1",
