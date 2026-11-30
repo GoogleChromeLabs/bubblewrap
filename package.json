@@ -41,7 +41,7 @@
     "lerna": "^6.5.1",
     "lerna-changelog": "^2.2.0",
     "mock-fs": "^5.4.1",
-    "npm": "^9.5.1",
+    "npm": "^12.2.3",
     "ts-node": "^8.10.2",
     "typescript": "^5.5.3",
     "@types/node": "^18.11.0"
