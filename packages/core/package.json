@@ -37,7 +37,6 @@
     "@types/color": "^3.0.0",
     "@types/extract-zip": "^1.6.2",
     "@types/gapi.client.androidpublisher": "^3.0.0",
-    "@types/inquirer": "^9.0.7",
     "@types/lodash": "^4.17.14",
     "@types/mime-types": "^2.1.0",
     "@types/node": "^18.11.0",
@@ -48,12 +47,11 @@
     "extract-zip": "^1.7.0",
     "fetch-h2": "^2.5.1",
     "googleapis": "^81.0.0",
-    "inquirer": "^9.0.7",
     "jimp": "^0.22.7",
-    "lodash": "^4.17.21",
+    "lodash": "^4.18.1",
     "mime-types": "^2.1.28",
     "node-fetch": "^2.6.1",
-    "tar": "^7.5.3",
+    "tar": "^7.5.24",
     "valid-url": "^1.0.9"
   },
   "gitHead": "ba2a8430ee11d6bf650ed3d071c9c144fff31538"
