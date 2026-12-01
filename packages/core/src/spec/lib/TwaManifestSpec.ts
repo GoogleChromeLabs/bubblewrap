@@ -137,6 +137,7 @@ describe('TwaManifest', () => {
       expect(twaManifest.generateShortcuts()).toBe('[]');
       expect(twaManifest.additionalTrustedOrigins).toEqual([]);
       expect(twaManifest.retainedBundles).toEqual([]);
+      expect(twaManifest.minSdkVersion).toBe(24);
     });
 
     it('Uses "name" when "short_name" is not available', () => {
@@ -237,6 +238,7 @@ describe('TwaManifest', () => {
         enableSiteSettingsShortcut: false,
         isChromeOSOnly: false,
         isMetaQuest: false,
+        minSdkVersion: 26,
         serviceAccountJsonFile: '/home/service-account.json',
         additionalTrustedOrigins: ['test.com'],
         retainedBundles: [3, 4, 5],
@@ -273,6 +275,7 @@ describe('TwaManifest', () => {
       expect(twaManifest.enableSiteSettingsShortcut).toEqual(false);
       expect(twaManifest.isChromeOSOnly).toEqual(false);
       expect(twaManifest.isMetaQuest).toEqual(false);
+      expect(twaManifest.minSdkVersion).toBe(26);
       expect(twaManifest.serviceAccountJsonFile).toEqual(twaManifestJson.serviceAccountJsonFile);
       expect(twaManifest.additionalTrustedOrigins).toEqual(['test.com']);
       expect(twaManifest.retainedBundles).toEqual([3, 4, 5]);
@@ -308,6 +311,30 @@ describe('TwaManifest', () => {
       expect(twaManifest.navigationColor).toEqual(new Color('#000000'));
       expect(twaManifest.navigationDividerColor).toEqual(new Color('#00000000'));
       expect(twaManifest.navigationDividerColorDark).toEqual(new Color('#000000'));
+      expect(twaManifest.minSdkVersion).toBe(24);
+    });
+
+    it('Clamps minSdkVersion to 24 and warns when given a lower value', () => {
+      const warnSpy = spyOn(console, 'warn');
+      const twaManifest = new TwaManifest({
+        packageId: 'com.pwa_directory.twa',
+        host: 'pwa-directory.com',
+        name: 'PWA Directory',
+        startUrl: '/',
+        themeColor: '#00ff00',
+        navigationColor: '#000000',
+        backgroundColor: '#0000ff',
+        appVersion: '1.0.0',
+        signingKey: {
+          path: './my-keystore',
+          alias: 'my-alias',
+        },
+        splashScreenFadeOutDuration: 300,
+        enableNotifications: true,
+        minSdkVersion: 21,
+      } as TwaManifestJson);
+      expect(twaManifest.minSdkVersion).toBe(24);
+      expect(warnSpy).toHaveBeenCalled();
     });
   });
 
@@ -338,6 +365,33 @@ describe('TwaManifest', () => {
         shortcuts: [{name: 'name', url: '/', chosenIconUrl: 'icon.png'}],
       } as TwaManifestJson);
       expect(twaManifest.validate()).toBeNull();
+    });
+
+    it('Returns an error when minSdkVersion is below 24 and null for 24', () => {
+      const twaManifest = new TwaManifest({
+        packageId: 'com.pwa_directory.twa',
+        host: 'pwa-directory.com',
+        name: 'PWA Directory',
+        launcherName: 'PwaDirectory',
+        startUrl: '/',
+        iconUrl: 'https://pwa-directory.com/favicons/android-chrome-512x512.png',
+        themeColor: '#00ff00',
+        navigationColor: '#000000',
+        backgroundColor: '#0000ff',
+        appVersion: '1.0.0',
+        signingKey: {
+          path: './android-keystore',
+          alias: 'android',
+        },
+        splashScreenFadeOutDuration: 300,
+        enableNotifications: true,
+        shortcuts: [{name: 'name', url: '/', chosenIconUrl: 'icon.png'}],
+      } as TwaManifestJson);
+      expect(twaManifest.minSdkVersion).toBe(24);
+      expect(twaManifest.validate()).toBeNull();
+
+      twaManifest.minSdkVersion = 23;
+      expect(twaManifest.validate()).toBe('minSdkVersion must be at least 24');
     });
   });
 
