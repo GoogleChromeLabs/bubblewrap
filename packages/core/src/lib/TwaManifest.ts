@@ -94,7 +94,7 @@ const DEFAULT_NAVIGATION_DIVIDER_COLOR = '#00000000';
 const DEFAULT_BACKGROUND_COLOR = '#FFFFFF';
 const DEFAULT_APP_VERSION_CODE = 1;
 const DEFAULT_APP_VERSION_NAME = DEFAULT_APP_VERSION_CODE.toString();
-const DEFAULT_MIN_SDK_VERSION = 21;
+const DEFAULT_MIN_SDK_VERSION = 24;
 const DEFAULT_SIGNING_KEY_PATH = './android.keystore';
 const DEFAULT_SIGNING_KEY_ALIAS = 'android';
 const DEFAULT_ENABLE_NOTIFICATIONS = true;
@@ -238,7 +238,14 @@ export class TwaManifest {
     this.isChromeOSOnly = data.isChromeOSOnly != undefined ? data.isChromeOSOnly : false;
     this.isMetaQuest = data.isMetaQuest != undefined ? data.isMetaQuest : false;
     this.fullScopeUrl = data.fullScopeUrl ? new URL(data.fullScopeUrl) : undefined;
-    this.minSdkVersion = data.minSdkVersion || DEFAULT_MIN_SDK_VERSION;
+    if (typeof data.minSdkVersion === 'number' && data.minSdkVersion < DEFAULT_MIN_SDK_VERSION) {
+      TwaManifest.log.warn(
+          `minSdkVersion ${data.minSdkVersion} is lower than the minimum supported ` +
+          `version (${DEFAULT_MIN_SDK_VERSION}); increasing to ${DEFAULT_MIN_SDK_VERSION}.`);
+      this.minSdkVersion = DEFAULT_MIN_SDK_VERSION;
+    } else {
+      this.minSdkVersion = data.minSdkVersion || DEFAULT_MIN_SDK_VERSION;
+    }
     this.shareTarget = data.shareTarget;
     this.orientation = data.orientation || DEFAULT_ORIENTATION;
     this.fingerprints = data.fingerprints || [];
@@ -312,6 +319,10 @@ export class TwaManifest {
     error = validateNotEmpty(this.iconUrl, 'iconUrl');
     if (error != null) {
       return error;
+    }
+
+    if (this.minSdkVersion < DEFAULT_MIN_SDK_VERSION) {
+      return `minSdkVersion must be at least ${DEFAULT_MIN_SDK_VERSION}`;
     }
     return error;
   }
