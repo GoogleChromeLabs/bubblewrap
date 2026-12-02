@@ -83,6 +83,28 @@ describe('KeyTool', () => {
       ], jdkHelper.getEnv());
     });
 
+    it('Redacts passwords from debug logs when creating a key', async () => {
+      const mockLog = new MockLog();
+      const debugSpy = spyOn(mockLog, 'debug');
+      const keyTool = new KeyTool(jdkHelper, mockLog);
+      const testOptions = {
+        ...keyOptions,
+        password: 'UniqueSecretPassword',
+        keypassword: 'UniqueSecretKeyPassword',
+      };
+      spyOn(fs, 'existsSync').and.returnValue(false);
+      spyOn(util, 'execute').and.stub();
+      await keyTool.createSigningKey(testOptions);
+      expect(debugSpy).toHaveBeenCalled();
+      const loggedOutput = debugSpy.calls.allArgs()
+          .map((callArgs) => callArgs.join(' '))
+          .join('\n');
+      expect(loggedOutput).toContain(`"password":"${util.REDACTED_SECRET}"`);
+      expect(loggedOutput).toContain(`"keypassword":"${util.REDACTED_SECRET}"`);
+      expect(loggedOutput).not.toContain(testOptions.password);
+      expect(loggedOutput).not.toContain(testOptions.keypassword);
+    });
+
     it('Skips creation when a key already exists', async () => {
       const keyTool = new KeyTool(jdkHelper, new MockLog());
       spyOn(fs, 'existsSync').and.returnValue(true);
