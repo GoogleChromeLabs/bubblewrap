@@ -145,8 +145,8 @@ type alphaDependencies = {
  *  ],
  * // The duration of fade out animation in milliseconds to be played when removing splash screen.
  * splashScreenFadeOutDuration: 300
- * isChromeOSOnly: false, // Setting to true will enable a feature that prevents non-ChromeOS devices
- *  from installing the app.
+ * isChromeOSOnly: false, // Setting to true enables ChromeOS-only distribution and marks
+ *  android.hardware.touchscreen as not required.
  * isMetaQuest: false, // Setting to true will generate the build compatible with Meta Quest devices.
  * serviceAccountJsonFile: '<%= serviceAccountJsonFile %>', // The service account used to communicate with
  *  Google Play.
