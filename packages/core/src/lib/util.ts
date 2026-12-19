@@ -45,22 +45,95 @@ const JAVA_KEYWORDS = [
   'volatile', 'while',
 ];
 
+export const REDACTED_SECRET = '***';
+
+const PASSWORD_FLAGS = new Set(['--ks-pass', '--key-pass', '-storepass', '-keypass']);
+const PASSWORD_ARG_REGEX =
+  /(--ks-pass|--key-pass|-storepass|-keypass)(\s+|=)(pass:)?("(?:\\.|[^"])*"|'(?:\\.|[^'])*'|\S+)/g;
+
+function maskPasswordValue(rawValue: string): string {
+  return rawValue.startsWith('pass:') ? `pass:${REDACTED_SECRET}` : REDACTED_SECRET;
+}
+
+/**
+ * Redacts password flag values from a shell command string or error output so neither
+ * their contents nor their length are exposed.
+ */
+export function redactSensitiveCommand(command: string, args: string[] = []): string {
+  let redacted = command;
+  for (let i = 0; i < args.length - 1; i++) {
+    if (PASSWORD_FLAGS.has(args[i])) {
+      const flag = args[i];
+      const secretArg = args[i + 1];
+      const exactPattern = `${flag} ${secretArg}`;
+      if (redacted.includes(exactPattern)) {
+        redacted = redacted.split(exactPattern).join(`${flag} ${maskPasswordValue(secretArg)}`);
+      }
+    }
+  }
+  return redacted.replace(
+      PASSWORD_ARG_REGEX,
+      (_match, flag: string, sep: string, passPrefix: string | undefined) => {
+        return `${flag}${sep}${passPrefix || ''}${REDACTED_SECRET}`;
+      },
+  );
+}
+
+/**
+ * Returns a copy of command arguments with password flag values replaced by a fixed marker.
+ */
+export function redactSensitiveArgs(args: string[]): string[] {
+  const redacted: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (PASSWORD_FLAGS.has(arg) && i + 1 < args.length) {
+      redacted.push(arg, maskPasswordValue(args[i + 1]));
+      i++;
+      continue;
+    }
+    redacted.push(redactSensitiveCommand(arg));
+  }
+  return redacted;
+}
+
+function sanitizeExecError(err: unknown, args: string[] = []): unknown {
+  if (err instanceof Error) {
+    err.message = redactSensitiveCommand(err.message, args);
+    if (err.stack) {
+      err.stack = redactSensitiveCommand(err.stack, args);
+    }
+    const execErr = err as Error & {cmd?: string};
+    if (typeof execErr.cmd === 'string') {
+      execErr.cmd = redactSensitiveCommand(execErr.cmd, args);
+    }
+  }
+  return err;
+}
+
 export async function execute(
     cmd: string[], env: NodeJS.ProcessEnv, log?: Log): Promise<{stdout: string; stderr: string}> {
   const joinedCmd = cmd.join(' ');
   if (log) {
-    log.debug(`Executing shell: ${joinedCmd}`);
+    log.debug(`Executing shell: ${redactSensitiveArgs(cmd).join(' ')}`);
   }
-  return await execPromise(joinedCmd, {env: env});
+  try {
+    return await execPromise(joinedCmd, {env: env});
+  } catch (err) {
+    throw sanitizeExecError(err, cmd);
+  }
 }
 
 export async function executeFile(
     cmd: string, args: string[], env: NodeJS.ProcessEnv, log?: Log, cwd?: string,
 ): Promise<{stdout: string; stderr: string}> {
   if (log) {
-    log.debug(`Executing command ${cmd} with args ${args}`);
+    log.debug(`Executing command ${cmd} with args ${redactSensitiveArgs(args)}`);
   }
-  return await execFilePromise(cmd, args, {env: env, cwd: cwd, shell: true});
+  try {
+    return await execFilePromise(cmd, args, {env: env, cwd: cwd, shell: true});
+  } catch (err) {
+    throw sanitizeExecError(err, args);
+  }
 }
 
 export async function unzipFile(

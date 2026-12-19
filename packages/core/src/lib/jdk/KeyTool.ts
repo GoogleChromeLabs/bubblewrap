@@ -15,7 +15,7 @@
  */
 
 import {existsSync, promises} from 'fs';
-import {execute, escapeDoubleQuotedShellString} from '../util';
+import {REDACTED_SECRET, execute, escapeDoubleQuotedShellString} from '../util';
 import {JdkHelper} from './JdkHelper';
 import {Log, ConsoleLog} from '../Log';
 
@@ -57,7 +57,11 @@ export class KeyTool {
    * @returns {Promise<void>}
    */
   async createSigningKey(keyOptions: CreateKeyOptions, overwrite = false): Promise<void> {
-    this.log.debug('Generating Signature with keyOptions:', JSON.stringify(keyOptions));
+    this.log.debug('Generating Signature with keyOptions:', JSON.stringify({
+      ...keyOptions,
+      password: REDACTED_SECRET,
+      keypassword: REDACTED_SECRET,
+    }));
 
     // Checks if the key already exists and deletes it, if overriting is enabled.
     if (existsSync(keyOptions.path)) {
