@@ -219,7 +219,7 @@ export class TwaGenerator {
     await Promise.all(fileList.map((filename) => {
       const sourceFile = path.join(sourceDir, filename);
       const destFile = path.join(targetDir, filename);
-      this.applyTemplate(sourceFile, destFile, args);
+      return this.applyTemplate(sourceFile, destFile, args);
     }));
   }
 
@@ -238,7 +238,7 @@ export class TwaGenerator {
       sourceDir: string, targetDir: string, packageName: string, fileList: string[], args: object):
       Promise<void[]> {
     return Promise.all(fileList.map((file) => {
-      this.applyJavaTemplate(sourceDir, targetDir, packageName, file, args);
+      return this.applyJavaTemplate(sourceDir, targetDir, packageName, file, args);
     }));
   }
 
@@ -248,7 +248,7 @@ export class TwaGenerator {
     await Promise.all(Object.keys(fileMap).map((filename) => {
       const sourceFile = path.join(sourceDir, filename);
       const destFile = path.join(targetDir, fileMap[filename]);
-      this.applyTemplate(sourceFile, destFile, args);
+      return this.applyTemplate(sourceFile, destFile, args);
     }));
   }
 
