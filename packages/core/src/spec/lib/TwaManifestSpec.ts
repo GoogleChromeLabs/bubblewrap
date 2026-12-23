@@ -20,7 +20,7 @@ import {
   asDisplayMode,
   resolveDisplayOverride,
 } from '../../lib/TwaManifest';
-import {WebManifestJson} from '../../lib/types/WebManifest';
+import {ShareTarget, WebManifestJson} from '../../lib/types/WebManifest';
 import Color = require('color');
 import {ShortcutInfo} from '../../lib/ShortcutInfo';
 
@@ -618,6 +618,58 @@ describe('TwaManifest', () => {
           webManifest,
           twaManifest,
       )).toEqual(expectedTwaManifest);
+    });
+
+    describe('share_target', () => {
+      const url = new URL('https://name.github.io/app/manifest.json');
+      const webManifest: WebManifestJson = {
+        'name': 'name',
+        'icons': [{'src': 'https://image.png', 'sizes': '512x512', 'purpose': 'any'}],
+      };
+      const oldShareTarget = {
+        'action': 'https://name.github.io/app/old-share',
+        'params': {'title': 'title'},
+      };
+      const newShareTarget = {
+        'action': 'share',
+        'method': 'POST',
+        'enctype': 'multipart/form-data',
+        'params': {'files': [{'name': 'images', 'accept': ['image/*']}]},
+      };
+      const mergedShareTarget = {
+        ...newShareTarget,
+        'action': 'https://name.github.io/app/share',
+      };
+
+      function createTwaManifest(shareTarget?: ShareTarget): TwaManifest {
+        const twaManifest = TwaManifest.fromWebManifestJson(url, webManifest);
+        twaManifest.shareTarget = shareTarget;
+        return twaManifest;
+      }
+
+      it('Adds a share target that was not in the TWA Manifest', async () => {
+        const merged = await TwaManifest.merge(
+            [], url, {...webManifest, 'share_target': newShareTarget}, createTwaManifest());
+        expect(merged.shareTarget).toEqual(mergedShareTarget);
+      });
+
+      it('Replaces the share target when it changed in the Web Manifest', async () => {
+        const merged = await TwaManifest.merge([], url,
+            {...webManifest, 'share_target': newShareTarget}, createTwaManifest(oldShareTarget));
+        expect(merged.shareTarget).toEqual(mergedShareTarget);
+      });
+
+      it('Keeps the current share target when the field is ignored', async () => {
+        const merged = await TwaManifest.merge(['share_target'], url,
+            {...webManifest, 'share_target': newShareTarget}, createTwaManifest(oldShareTarget));
+        expect(merged.shareTarget).toEqual(oldShareTarget);
+      });
+
+      it('Keeps the current share target when the Web Manifest has none', async () => {
+        const merged =
+            await TwaManifest.merge([], url, webManifest, createTwaManifest(oldShareTarget));
+        expect(merged.shareTarget).toEqual(oldShareTarget);
+      });
     });
   });
 });

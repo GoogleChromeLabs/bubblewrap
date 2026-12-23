@@ -564,6 +564,11 @@ export class TwaManifest {
       }
     }
 
+    let shareTarget = oldTwaManifest.shareTarget;
+    if (!(fieldsToIgnore.includes('share_target'))) {
+      shareTarget = this.verifyShareTarget(webManifestUrl, webManifest.share_target) || shareTarget;
+    }
+
     const twaManifest = new TwaManifest({
       ...oldTwaManifestJson,
       name: this.getNewFieldValue('name', fieldsToIgnore, oldTwaManifest.name,
@@ -588,6 +593,7 @@ export class TwaManifest {
       monochromeIconUrl: monochromeIconUrl || oldTwaManifestJson.monochromeIconUrl,
       shortcuts: shortcuts,
       protocolHandlers: protocolHandlers,
+      shareTarget,
       fileHandlers,
       launchHandlerClientMode: this.getNewFieldValue('launchHandlerClientMode', fieldsToIgnore,
           oldTwaManifest.launchHandlerClientMode,
