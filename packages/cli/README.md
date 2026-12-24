@@ -115,9 +115,11 @@ Options:
 
 Builds the project into a final APK that can be uploaded to the Play Store.
 
-The command will ask the user for they key store passwords. Alternatively, users can set the
-passwords as enviromental variables, which allows running `build` as part of a continuous integration.
-Set `BUBBLEWRAP_KEYSTORE_PASSWORD` for the key store password and `BUBBLEWRAP_KEY_PASSWORD` as the key password.
+The command will ask the user for the key store password and, only if the key has a different one, for
+the key password. Alternatively, users can set the passwords as environmental variables, which allows
+running `build` as part of a continuous integration. Set `BUBBLEWRAP_KEYSTORE_PASSWORD` for the key
+store password and `BUBBLEWRAP_KEY_PASSWORD` for the key password. Both need to be set, to the same
+password for a key created by Bubblewrap.
 
 Usage:
 

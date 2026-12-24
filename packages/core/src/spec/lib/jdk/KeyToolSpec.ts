@@ -134,6 +134,35 @@ describe('KeyTool', () => {
     });
   });
 
+  describe('#canReadKey', () => {
+    const keyOptions = {
+      path: '/my keys/$key.keystore',
+      alias: 'keyalias',
+      keypassword: 'key$pass',
+      password: 'pass',
+    } as KeyOptions;
+
+    it('Executes the correct command to read the key', async () => {
+      const keyTool = new KeyTool(jdkHelper, new MockLog());
+      spyOn(util, 'execute').and.resolveTo({stdout: '', stderr: ''});
+      await expectAsync(keyTool.canReadKey(keyOptions)).toBeResolvedTo(true);
+      expect(util.execute).toHaveBeenCalledOnceWith([
+        'keytool',
+        '-certreq',
+        '-keystore "/my keys/\\$key.keystore"',
+        '-alias "keyalias"',
+        '-storepass "pass"',
+        '-keypass "key\\$pass"',
+      ], jdkHelper.getEnv());
+    });
+
+    it('Returns false if the command fails', async () => {
+      const keyTool = new KeyTool(jdkHelper, new MockLog());
+      spyOn(util, 'execute').and.rejectWith(new Error('Cannot recover key'));
+      await expectAsync(keyTool.canReadKey(keyOptions)).toBeResolvedTo(false);
+    });
+  });
+
   describe('#parseKeyInfo', () => {
     it('parses fingerprints', () => {
       const keyInfo = KeyTool.parseKeyInfo(LIST_OUTPUT);
