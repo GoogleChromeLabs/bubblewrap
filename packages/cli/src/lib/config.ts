@@ -20,6 +20,7 @@ import {homedir} from 'os';
 import {Config, Log, ConsoleLog, JdkHelper, AndroidSdkTools} from '@bubblewrap/core';
 import {JdkInstaller} from './JdkInstaller';
 import {AndroidSdkToolsInstaller} from './AndroidSdkToolsInstaller';
+import {expandHomeDir} from './expandHomeDir';
 import {existsSync} from 'fs';
 import {enUS as messages} from './strings';
 import {promises as fsPromises} from 'fs';
@@ -40,7 +41,7 @@ async function configAndroidSdk(prompt: Prompt = new InquirerPrompt()): Promise<
   let sdkPath;
   if (!sdkInstallRequest) {
     sdkPath = await prompt.promptInput(messages.promptSdkPath, null,
-        AndroidSdkTools.validatePath);
+        (path) => AndroidSdkTools.validatePath(expandHomeDir(path)));
   } else {
     const sdkTermsAgreement = await prompt.promptConfirm(messages.promptSdkTerms, false);
     if (sdkTermsAgreement) {
@@ -63,7 +64,7 @@ async function configureJdk(prompt: Prompt = new InquirerPrompt()): Promise<stri
   let jdkPath;
   if (!jdkInstallRequest) {
     jdkPath = await prompt.promptInput(messages.promptJdkPath, null,
-        JdkHelper.validatePath);
+        (path) => JdkHelper.validatePath(expandHomeDir(path)));
   } else {
     await fsPromises.mkdir(DEFAULT_JDK_FOLDER, {recursive: true});
     prompt.printMessage(messages.messageDownloadJdk + DEFAULT_JDK_FOLDER);
