@@ -120,6 +120,30 @@ export class KeyTool {
   }
 
   /**
+   * Checks if the key provided on the {@link KeyOptions} can be read using their passwords. Runs
+   * `keytool -certreq` on it, which needs the private key but doesn't change the keystore.
+   *
+   * @param {KeyOptions} keyOptions parameters for the key to be read.
+   * @returns {Promise<boolean>} true if the key was read. False if not, whatever the reason is.
+   */
+  async canReadKey(keyOptions: KeyOptions): Promise<boolean> {
+    const certReqCmd = [
+      'keytool',
+      '-certreq',
+      `-keystore "${escapeDoubleQuotedShellString(keyOptions.path)}"`,
+      `-alias "${escapeDoubleQuotedShellString(keyOptions.alias)}"`,
+      `-storepass "${escapeDoubleQuotedShellString(keyOptions.password)}"`,
+      `-keypass "${escapeDoubleQuotedShellString(keyOptions.keypassword)}"`,
+    ];
+    try {
+      await execute(certReqCmd, this.jdkHelper.getEnv());
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /**
    * Runs `keytool --list` on the keystore / alias provided on the {@link KeyOptions}. Currently,
    * only extracting fingerprints is implemented.
    *

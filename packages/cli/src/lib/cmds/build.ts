@@ -68,7 +68,8 @@ class Build {
 
   /**
    * Checks if the keystore password and the key password are part of the environment prompts the
-   * user for a password otherwise.
+   * user for a password otherwise. The key password is only prompted for if the key can't be read
+   * with the keystore password.
    *
    * @returns {Promise<SigningKeyPasswords} the password information collected from enviromental
    * variables or user input.
@@ -91,7 +92,17 @@ class Build {
         messages.messageEnterPasswords(signingKeyInfo.path, signingKeyInfo.alias));
     const keystorePassword =
         await this.prompt.promptPassword(messages.promptKeystorePassword, createValidateString(6));
-    const keyPassword =
+
+    // The key has the password of the keystore in the PKCS12 keystores created by keytool, which
+    // are its default since JDK 9. It can have its own in JKS keystores or those from other tools.
+    const keyHasKeystorePassword = await this.keyTool.canReadKey({
+      path: signingKeyInfo.path,
+      alias: signingKeyInfo.alias,
+      password: keystorePassword,
+      keypassword: keystorePassword,
+    });
+    const keyPassword = keyHasKeystorePassword ?
+      keystorePassword :
       await this.prompt.promptPassword(messages.promptKeyPassword, createValidateString(6));
 
     return {
@@ -110,7 +121,7 @@ class Build {
 
   async signApk(signingKey: SigningKeyInfo, passwords: SigningKeyPasswords): Promise<void> {
     await this.androidSdkTools.apksigner(
-        signingKey.path,
+        `"${signingKey.path}"`, // Wrap path in quotes in case there are spaces
         `"${passwords.keystorePassword}"`,
         signingKey.alias,
         `"${passwords.keyPassword}"`,
@@ -125,7 +136,7 @@ class Build {
 
   async signAppBundle(signingKey: SigningKeyInfo, passwords: SigningKeyPasswords): Promise<void> {
     await this.jarSigner.sign(
-        signingKey,
+        {...signingKey, path: `"${signingKey.path}"`}, // Wrap path in quotes in case there are spaces
         `"${passwords.keystorePassword}"`,
         `"${passwords.keyPassword}"`,
         APP_BUNDLE_BUILD_OUTPUT_FILE_NAME,
@@ -184,15 +195,12 @@ class Build {
       return false;
     }
     let passwords = null;
-    let signingKey = twaManifest.signingKey;
+    const signingKey = {
+      path: this.args.signingKeyPath || twaManifest.signingKey.path,
+      alias: this.args.signingKeyAlias || twaManifest.signingKey.alias,
+    };
     if (!this.args.skipSigning) {
       passwords = await this.getPasswords(signingKey);
-      signingKey = {
-        ...signingKey,
-        ...{path: `"${signingKey.path}"`}, // Wrap path in quotes in case there are spaces
-        ...(this.args.signingKeyPath ? {path: this.args.signingKeyPath} : null),
-        ...(this.args.signingKeyAlias ? {alias: this.args.signingKeyAlias} : null),
-      };
     }
 
     // Builds the Android Studio Project
