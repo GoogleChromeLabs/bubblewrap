@@ -17,10 +17,33 @@
 import {AndroidSdkTools, Config, JdkHelper, Log, ConsoleLog} from '@bubblewrap/core';
 import {ParsedArgs} from 'minimist';
 
-const APK_FILE_PARAM = '--apkFile';
 const DEFAULT_APK_FILE = './app-release-signed.apk';
 
 const PARAMETERS_TO_IGNORE = ['--verbose', '-r'];
+
+// Bubblewrap parameters that take a value, as `--param=value` or as `--param value`.
+const PARAMETERS_WITH_VALUE_TO_IGNORE = ['--apkFile', '--config', '--fetchEngine'];
+
+/**
+ * Removes the parameters used by Bubblewrap, and their values, from the command line arguments.
+ * @param {string[]} args the arguments given after the `install` command.
+ * @returns {string[]} the extra arguments, to be passed through to `adb`.
+ */
+function getPassthroughArgs(args: string[]): string[] {
+  const passthroughArgs: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const name = args[i].split('=')[0];
+    if (PARAMETERS_WITH_VALUE_TO_IGNORE.includes(name)) {
+      // For `--param value`, the value is the next argument, unless that is another parameter.
+      if (args[i] === name && i + 1 < args.length && !args[i + 1].startsWith('-')) {
+        i++;
+      }
+    } else if (!PARAMETERS_TO_IGNORE.includes(name)) {
+      passthroughArgs.push(args[i]);
+    }
+  }
+  return passthroughArgs;
+}
 
 export async function install(
     args: ParsedArgs, config: Config, log: Log = new ConsoleLog('install')): Promise<boolean> {
@@ -32,10 +55,9 @@ export async function install(
   }
 
   // parameter 0 would be the path to 'node', followed by `bubblewrap.js` at 1, then `install` at
-  // 2. So, we want to start collecting args from parameter 3 and ignore any a possible
-  // `--apkFile`, which is specific to install. Extra parameters are passed through to `adb`.
-  const originalArgs = process.argv.slice(3).filter(
-      (v) => !v.startsWith(APK_FILE_PARAM) && PARAMETERS_TO_IGNORE.indexOf(v) < 0);
+  // 2. So, we want to start collecting args from parameter 3 and ignore the ones used by
+  // Bubblewrap. Extra parameters are passed through to `adb`.
+  const originalArgs = getPassthroughArgs(process.argv.slice(3));
   await androidSdkTools.install(apkFile, originalArgs);
   return true;
 }
