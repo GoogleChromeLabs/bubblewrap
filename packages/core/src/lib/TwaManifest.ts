@@ -536,21 +536,26 @@ export class TwaManifest {
         oldTwaManifestJson.iconUrl!, webManifest.icons!, 'monochrome', MIN_NOTIFICATION_ICON_SIZE,
         webManifestUrl);
 
+    const fullStartUrl: URL = new URL(webManifest['start_url'] || '/', webManifestUrl);
+    const fullScopeUrl: URL = new URL(webManifest['scope'] || '.', webManifestUrl);
+
     const protocolHandlersMap = new Map<string, string>();
     for (const handler of oldTwaManifest.protocolHandlers ?? []) {
       protocolHandlersMap.set(handler.protocol, handler.url);
     }
     if (!(fieldsToIgnore.includes('protocol_handlers'))) {
-      for (const handler of webManifest.protocol_handlers ?? []) {
+      const newProtocolHandlers = processProtocolHandlers(
+          webManifest.protocol_handlers ?? [],
+          fullStartUrl,
+          fullScopeUrl,
+      );
+      for (const handler of newProtocolHandlers) {
         protocolHandlersMap.set(handler.protocol, handler.url);
       };
     }
     const protocolHandlers = Array.from(protocolHandlersMap.entries()).map(([protocol, url]) => {
       return {protocol, url} as ProtocolHandler;
     });
-
-    const fullStartUrl: URL = new URL(webManifest['start_url'] || '/', webManifestUrl);
-    const fullScopeUrl: URL = new URL(webManifest['scope'] || '.', webManifestUrl);
 
     let fileHandlers = oldTwaManifestJson.fileHandlers;
     if (!(fieldsToIgnore.includes('file_handlers'))) {
