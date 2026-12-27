@@ -305,8 +305,8 @@ export function toAndroidScreenOrientation(orientation: Orientation): string {
     case 'portrait': return 'ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT';
     case 'portrait-primary': return 'ActivityInfo.SCREEN_ORIENTATION_PORTRAIT';
     case 'portrait-secondary': return 'ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT';
-    case 'landscape': return 'ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE';
-    case 'landspace-primary': return 'ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE';
+    case 'landscape': return 'ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE';
+    case 'landscape-primary': return 'ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE';
     case 'landscape-secondary': return 'ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE';
     default: return 'ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED';
   }
