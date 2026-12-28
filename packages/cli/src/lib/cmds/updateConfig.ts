@@ -19,6 +19,7 @@ import {ParsedArgs} from 'minimist';
 import {existsSync} from 'fs';
 import {loadOrCreateConfig} from '../config';
 import {DEFAULT_CONFIG_FILE_PATH} from '../config';
+import {expandHomeDir} from '../expandHomeDir';
 import {enUS as messages} from '../strings';
 
 async function updateAndroidSdkPath(path: string, log: Log): Promise<boolean> {
@@ -48,10 +49,10 @@ async function updateJdkPath(path: string, log: Log): Promise<boolean> {
 export async function updateConfig(args: ParsedArgs, log: Log = new ConsoleLog('updateConfig')):
         Promise<boolean> {
   if (args.jdkPath) {
-    await updateJdkPath(args.jdkPath, log);
+    await updateJdkPath(expandHomeDir(args.jdkPath), log);
   }
   if (args.androidSdkPath) {
-    await updateAndroidSdkPath(args.androidSdkPath, log);
+    await updateAndroidSdkPath(expandHomeDir(args.androidSdkPath), log);
   }
   if (!args.jdkPath && !args.androidSdkPath) {
     log.error(messages.updateConfigUsage);

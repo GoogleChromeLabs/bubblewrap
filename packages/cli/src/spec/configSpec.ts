@@ -118,5 +118,26 @@ describe('config', () => {
           expect(file2.indexOf('new content')).toBeGreaterThanOrEqual(0);
           mock.restore();
         });
+
+    it('expands ~ in the paths typed by the user and saves the expanded paths', async () => {
+      const jdkPath = join(homedir(), 'jdk');
+      const androidSdkPath = join(homedir(), 'sdk');
+      (JdkHelper.validatePath as jasmine.Spy).withArgs(jdkPath)
+          .and.resolveTo(Result.ok(jdkPath));
+      (AndroidSdkTools.validatePath as jasmine.Spy).withArgs(androidSdkPath)
+          .and.resolveTo(Result.ok(androidSdkPath));
+      mock({
+        [homedir()]: {},
+      });
+      const mockPrompt = new MockPrompt();
+      mockPrompt.addMessage('false'); // Should bubblewrap download the JDK?
+      mockPrompt.addMessage('~/jdk'); // The path of the jdk.
+      mockPrompt.addMessage('false'); // Should bubblewrap download Android SDK?
+      mockPrompt.addMessage('~/sdk'); // The path of the androidSdk.
+      await loadOrCreateConfig(new MockLog(), mockPrompt);
+      const config = JSON.parse(await fsPromises.readFile(DEFAULT_CONFIG_FILE_PATH, 'utf8'));
+      mock.restore();
+      expect(config).toEqual({jdkPath, androidSdkPath});
+    });
   });
 });
