@@ -156,6 +156,14 @@ describe('KeyTool', () => {
       ], jdkHelper.getEnv());
     });
 
+    it('Does not run keytool if either password is empty', async () => {
+      const keyTool = new KeyTool(jdkHelper, new MockLog());
+      const execute = spyOn(util, 'execute').and.resolveTo({stdout: '', stderr: ''});
+      await expectAsync(keyTool.canReadKey({...keyOptions, password: ''})).toBeResolvedTo(false);
+      await expectAsync(keyTool.canReadKey({...keyOptions, keypassword: ''})).toBeResolvedTo(false);
+      expect(execute).not.toHaveBeenCalled();
+    });
+
     it('Returns false if the command fails', async () => {
       const keyTool = new KeyTool(jdkHelper, new MockLog());
       spyOn(util, 'execute').and.rejectWith(new Error('Cannot recover key'));

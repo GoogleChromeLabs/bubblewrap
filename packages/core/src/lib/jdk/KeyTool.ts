@@ -127,6 +127,9 @@ export class KeyTool {
    * @returns {Promise<boolean>} true if the key was read. False if not, whatever the reason is.
    */
   async canReadKey(keyOptions: KeyOptions): Promise<boolean> {
+    if (!keyOptions.password || !keyOptions.keypassword) {
+      return false;
+    }
     const certReqCmd = [
       'keytool',
       '-certreq',
