@@ -31,10 +31,14 @@ describe('install', () => {
     process.argv = originalArgv;
   });
 
-  async function runInstall(...args: string[]): Promise<void> {
-    process.argv = ['node', 'bubblewrap.js', 'install', ...args];
+  async function runBubblewrap(...args: string[]): Promise<void> {
+    process.argv = ['node', 'bubblewrap.js', ...args];
     const config = new Config('/path/to/jdk', '/path/to/android-sdk');
     await install(minimist(process.argv.slice(2)), config, new MockLog());
+  }
+
+  async function runInstall(...args: string[]): Promise<void> {
+    await runBubblewrap('install', ...args);
   }
 
   it('uses the default APK when no parameters are given', async () => {
@@ -61,5 +65,16 @@ describe('install', () => {
     await runInstall('-t', '--apkFile', './folder/app.apk', '-r', '--abi', 'arm64-v8a', '-d');
     expect(androidSdkTools.install).toHaveBeenCalledOnceWith(
         './folder/app.apk', ['-t', '--abi', 'arm64-v8a', '-d']);
+  });
+
+  it('doesn\'t pass parameters given before the command through to adb', async () => {
+    await runBubblewrap('--config', './config.json', 'install', '--apkFile', './app.apk', '-t');
+    expect(androidSdkTools.install).toHaveBeenCalledOnceWith('./app.apk', ['-t']);
+  });
+
+  it('only removes the first install from the arguments', async () => {
+    await runBubblewrap('--config=./config.json', 'install', '-i', 'install');
+    expect(androidSdkTools.install).toHaveBeenCalledOnceWith(
+        './app-release-signed.apk', ['-i', 'install']);
   });
 });

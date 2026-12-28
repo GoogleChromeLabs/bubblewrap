@@ -25,12 +25,14 @@ const PARAMETERS_TO_IGNORE = ['--verbose', '-r'];
 const PARAMETERS_WITH_VALUE_TO_IGNORE = ['--apkFile', '--config', '--fetchEngine'];
 
 /**
- * Removes the parameters used by Bubblewrap, and their values, from the command line arguments.
- * @param {string[]} args the arguments given after the `install` command.
+ * Removes the `install` command and the parameters used by Bubblewrap, with their values, from the
+ * command line arguments.
+ * @param {string[]} args the arguments given to Bubblewrap. Parameters can be before `install`.
  * @returns {string[]} the extra arguments, to be passed through to `adb`.
  */
 function getPassthroughArgs(args: string[]): string[] {
   const passthroughArgs: string[] = [];
+  let commandFound = false;
   for (let i = 0; i < args.length; i++) {
     const name = args[i].split('=')[0];
     if (PARAMETERS_WITH_VALUE_TO_IGNORE.includes(name)) {
@@ -38,6 +40,8 @@ function getPassthroughArgs(args: string[]): string[] {
       if (args[i] === name && i + 1 < args.length && !args[i + 1].startsWith('-')) {
         i++;
       }
+    } else if (!commandFound && args[i] === 'install') {
+      commandFound = true;
     } else if (!PARAMETERS_TO_IGNORE.includes(name)) {
       passthroughArgs.push(args[i]);
     }
@@ -54,10 +58,10 @@ export async function install(
     log.setVerbose(true);
   }
 
-  // parameter 0 would be the path to 'node', followed by `bubblewrap.js` at 1, then `install` at
-  // 2. So, we want to start collecting args from parameter 3 and ignore the ones used by
-  // Bubblewrap. Extra parameters are passed through to `adb`.
-  const originalArgs = getPassthroughArgs(process.argv.slice(3));
+  // parameter 0 would be the path to 'node', followed by `bubblewrap.js` at 1. So, we want to start
+  // collecting args from parameter 2 and ignore `install` and the ones used by Bubblewrap. Extra
+  // parameters are passed through to `adb`.
+  const originalArgs = getPassthroughArgs(process.argv.slice(2));
   await androidSdkTools.install(apkFile, originalArgs);
   return true;
 }
