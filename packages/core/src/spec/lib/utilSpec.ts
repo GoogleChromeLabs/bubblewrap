@@ -276,9 +276,9 @@ describe('util', () => {
       expect(util.toAndroidScreenOrientation('portrait-secondary'))
           .toEqual('ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT');
       expect(util.toAndroidScreenOrientation('landscape'))
-          .toEqual('ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE');
-      expect(util.toAndroidScreenOrientation('landspace-primary'))
           .toEqual('ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE');
+      expect(util.toAndroidScreenOrientation('landscape-primary'))
+          .toEqual('ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE');
       expect(util.toAndroidScreenOrientation('landscape-secondary'))
           .toEqual('ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE');
       expect(util.toAndroidScreenOrientation('default'))
