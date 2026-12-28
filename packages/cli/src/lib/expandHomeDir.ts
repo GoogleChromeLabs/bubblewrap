@@ -15,6 +15,7 @@
  */
 
 import {homedir} from 'os';
+import {posix, win32} from 'path';
 
 /**
  * Replaces a leading `~` with the user's home directory. Only `~` and `~/` are supported, plus
@@ -24,7 +25,12 @@ import {homedir} from 'os';
  * @returns {string} the path with the home directory expanded.
  */
 export function expandHomeDir(path: string, currentProcess: NodeJS.Process = process): string {
-  const homePrefix = currentProcess.platform === 'win32' ? /^~(?=$|[\\/])/ : /^~(?=$|\/)/;
-  // `path` isn't a string if the option was used without a value, so don't call its methods here.
-  return homePrefix.test(path) ? homedir() + path.slice(1) : path;
+  // minimist returns `true` for an option without a value, and an array for a repeated option.
+  if (typeof path !== 'string') {
+    return path;
+  }
+  const isWindows = currentProcess.platform === 'win32';
+  const homePrefix = isWindows ? /^~(?=$|[\\/])/ : /^~(?=$|\/)/;
+  const joinPath = isWindows ? win32.join : posix.join;
+  return homePrefix.test(path) ? joinPath(homedir(), path.slice(1)) : path;
 }

@@ -25,7 +25,8 @@ import {updateConfig} from '../lib/cmds/updateConfig';
 describe('updateConfig', () => {
   beforeEach(() => {
     mock({
-      [homedir()]: {'new-jdk': {}, 'new-sdk': {}},
+      [join(homedir(), 'new-jdk')]: {},
+      [join(homedir(), 'new-sdk')]: {},
       [DEFAULT_CONFIG_FILE_PATH]: '{"jdkPath":"/old/jdk","androidSdkPath":"/old/sdk"}',
     });
   });

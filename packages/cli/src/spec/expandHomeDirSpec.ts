@@ -15,6 +15,7 @@
  */
 
 import {homedir} from 'os';
+import {posix, win32} from 'path';
 import {expandHomeDir} from '../lib/expandHomeDir';
 
 describe('expandHomeDir', () => {
@@ -22,14 +23,25 @@ describe('expandHomeDir', () => {
   const windows = {platform: 'win32'} as NodeJS.Process;
 
   it('expands a leading ~', () => {
-    expect(expandHomeDir('~', linux)).toBe(homedir());
-    expect(expandHomeDir('~/Android/Sdk', linux)).toBe(homedir() + '/Android/Sdk');
-    expect(expandHomeDir('~/Android/Sdk', windows)).toBe(homedir() + '/Android/Sdk');
+    expect(expandHomeDir('~', linux)).toBe(posix.join(homedir()));
+    expect(expandHomeDir('~/Android/Sdk', linux)).toBe(posix.join(homedir(), 'Android', 'Sdk'));
   });
 
-  it('expands ~\\ only on Windows', () => {
-    expect(expandHomeDir('~\\Android\\Sdk', windows)).toBe(homedir() + '\\Android\\Sdk');
+  it('uses only backslashes on Windows', () => {
+    const expected = win32.join(homedir(), 'Android', 'Sdk');
+    expect(expandHomeDir('~/Android/Sdk', windows)).toBe(expected);
+    expect(expandHomeDir('~\\Android\\Sdk', windows)).toBe(expected);
+  });
+
+  it('doesn\'t expand ~\\ on other platforms', () => {
     expect(expandHomeDir('~\\Android\\Sdk', linux)).toBe('~\\Android\\Sdk');
+  });
+
+  it('returns values that aren\'t strings unchanged', () => {
+    // minimist returns these for `--jdkPath` and for `--jdkPath=~/a --jdkPath=~/b`.
+    for (const value of [true, ['~/a', '~/b']]) {
+      expect(expandHomeDir(value as unknown as string, linux)).toBe(value as unknown as string);
+    }
   });
 
   it('doesn\'t change other paths', () => {
