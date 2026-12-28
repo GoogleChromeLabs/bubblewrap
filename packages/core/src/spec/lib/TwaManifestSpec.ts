@@ -557,7 +557,7 @@ describe('TwaManifest', () => {
         },
         ],
         'protocol_handlers': [{
-          'protocol': 'web+test-replace',
+          'protocol': 'web+replace',
           'url': 'test-format-web/%s',
         }],
       };
@@ -599,7 +599,7 @@ describe('TwaManifest', () => {
         'serviceAccountJsonFile': '/home/service-account.json',
         'protocolHandlers': [
           {
-            'protocol': 'web+test-replace',
+            'protocol': 'web+replace',
             'url': 'test-format-twa/%s',
           },
           {
