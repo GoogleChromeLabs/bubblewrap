@@ -53,6 +53,9 @@ const HELP_MESSAGES = new Map<string, string>(
             ' devices.',
         '--alphaDependencies ... enables features that depend on upcoming version of the ' +
             ' Android library for Trusted Web Activity or that are still unstable.',
+        '--playBilling ......... enables Play Billing. Use --no-playBilling to disable it.',
+        '--locationDelegation .. enables location delegation. Use --no-locationDelegation' +
+            ' to disable it.',
       ].join('\n')],
       ['build', [
         'Usage:',

@@ -110,6 +110,15 @@ Options:
   - `--metaquest`: this flag specifies that the build will be compatible with Meta Quest devices.
   - `--alphaDependencies`: enables features that depend on upcoming version of the Android library
   for Trusted Web Activity or that are still unstable.
+  - `--playBilling` or `--no-playBilling`: enables or disables Play Billing.
+  - `--locationDelegation` or `--no-locationDelegation`: enables or disables location delegation.
+
+The wizard asks about each of these two features only if you omit its flag. For example, to enable
+Play Billing and skip location delegation without either prompt:
+
+```
+bubblewrap init --manifest="https://example.com/manifest.json" --playBilling --no-locationDelegation
+```
 
 ## `build`
 

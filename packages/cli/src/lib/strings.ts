@@ -34,6 +34,7 @@ type Messages = {
   errorInvalidDisplayMode: (displayMode: string) => string;
   errorInvalidOrientation: (orientation: string) => string;
   errorInvalidInteger: (integer: string) => string;
+  errorInvalidFeatureFlag: (name: string) => string;
   errorInvalidSha256Fingerprint: (fingerprint: string) => string;
   errorUrlMustBeImage: (mimeType: string) => string;
   errorSdkTerms: string;
@@ -173,6 +174,9 @@ but received ${cyan(received.toString())}. Run ${cyan('bubblewrap help')} for us
   },
   errorInvalidInteger: (integer: string): string => {
     return `Invalid integer provided: ${integer}`;
+  },
+  errorInvalidFeatureFlag: (name: string): string => {
+    return `Expected true or false for --${name}.`;
   },
   errorInvalidSha256Fingerprint: (fingerprint: string): string => {
     return `Invalid SHA-256 fingerprint ${red(fingerprint)}.`;
