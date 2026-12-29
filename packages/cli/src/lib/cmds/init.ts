@@ -202,18 +202,17 @@ async function createSigningKey(
       await prompt.promptInput(messages.promptKeyOrganization, null, createValidateString(1));
   const country =
       await prompt.promptInput(messages.promptKeyCountry, null, createValidateString(2, 2));
-  const keystorePassword =
+  // keytool creates a PKCS12 keystore, for which it ignores a different password for the key.
+  const password =
       await prompt.promptPassword(messages.promptKeystorePassword, createValidateString(6));
-  const keyPassword =
-      await prompt.promptPassword(messages.promptKeyPassword, createValidateString(6));
 
   await keytool.createSigningKey({
     fullName: fullName,
     organizationalUnit: organizationalUnit,
     organization: organization,
     country: country,
-    password: keystorePassword,
-    keypassword: keyPassword,
+    password: password,
+    keypassword: password,
     alias: twaManifest.signingKey.alias,
     path: twaManifest.signingKey.path,
   });

@@ -227,7 +227,7 @@ into a device:
     '-your-asset-link-file');
   },
   messageEnterPasswords: (keypath: string, keyalias: string): string => {
-    return `Please, enter passwords for the keystore ${cyan(keypath)} and alias \
+    return `Enter the password for keystore ${cyan(keypath)} to sign with alias \
 ${cyan(keyalias)}.\n`;
   },
   messageGeneratedAssetLinksFile: (outputfile: string): string => {
