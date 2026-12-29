@@ -86,6 +86,7 @@ type Messages = {
   messageDecompressAndroidSdk: string;
   promptCreateDirectory: (directory: string) => string;
   promptExperimentalFeature: string;
+  promptUseDetectedJdk: (path: string) => string;
   promptInstallJdk: string;
   promptJdkPath: string;
   promptInstallSdk: string;
@@ -347,6 +348,7 @@ the PWA:
     return `Directory ${cyan(directory)} does not exist. Do you want to create it now?`;
   },
   promptExperimentalFeature: 'This is an experimental feature. Are you sure you want to continue?',
+  promptUseDetectedJdk: (path: string) => `Use the JDK 17 found at "${path}"?`,
   promptInstallJdk: `Do you want Bubblewrap to install the JDK (recommended)?
   (Enter "No" to use your own JDK 17 installation)`,
   promptJdkPath: 'Path to your existing JDK 17:',
