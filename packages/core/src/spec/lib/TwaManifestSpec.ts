@@ -456,7 +456,7 @@ describe('TwaManifest', () => {
         },
         ],
         'protocol_handlers': [{
-          'protocol': 'web+test-replace',
+          'protocol': 'web+replace',
           'url': 'test-format-web/%s',
         }],
         'file_handlers': [{
@@ -506,7 +506,7 @@ describe('TwaManifest', () => {
         'serviceAccountJsonFile': '/home/service-account.json',
         'protocolHandlers': [
           {
-            'protocol': 'web+test-replace',
+            'protocol': 'web+replace',
             'url': 'test-format-twa/%s',
           },
           {
@@ -523,8 +523,8 @@ describe('TwaManifest', () => {
         'displayOverride': [],
         'protocolHandlers': [
           {
-            'protocol': 'web+test-replace',
-            'url': 'test-format-web/%s',
+            'protocol': 'web+replace',
+            'url': 'https://name.github.io/test-format-web/%s',
           },
           {
             'protocol': 'web+test-keep',
@@ -557,7 +557,7 @@ describe('TwaManifest', () => {
         },
         ],
         'protocol_handlers': [{
-          'protocol': 'web+test-replace',
+          'protocol': 'web+replace',
           'url': 'test-format-web/%s',
         }],
       };
@@ -599,7 +599,7 @@ describe('TwaManifest', () => {
         'serviceAccountJsonFile': '/home/service-account.json',
         'protocolHandlers': [
           {
-            'protocol': 'web+test-replace',
+            'protocol': 'web+replace',
             'url': 'test-format-twa/%s',
           },
           {
@@ -618,6 +618,27 @@ describe('TwaManifest', () => {
           webManifest,
           twaManifest,
       )).toEqual(expectedTwaManifest);
+    });
+
+    it('Normalizes and validates the protocol handlers of the Web Manifest', async () => {
+      const url = new URL('https://name.github.io/app/manifest.json');
+      const webManifest: WebManifestJson = {
+        'name': 'name',
+        'start_url': '/app/',
+        'icons': [{'src': 'https://image.png', 'sizes': '512x512', 'purpose': 'any'}],
+      };
+      const twaManifest = TwaManifest.fromWebManifestJson(url, webManifest);
+      const merged = await TwaManifest.merge([], url, {
+        ...webManifest,
+        'protocol_handlers': [
+          {'protocol': 'WEB+Coffee', 'url': 'open?q=%s'},
+          {'protocol': 'mailto', 'url': 'https://other.github.io/?to=%s'},
+          {'protocol': 'tel', 'url': 'call?to=%s'},
+        ],
+      }, twaManifest);
+      expect(merged.protocolHandlers).toEqual([
+        {protocol: 'web+coffee', url: 'https://name.github.io/app/open?q=%s'},
+      ]);
     });
 
     describe('share_target', () => {
