@@ -17,11 +17,21 @@
 import {JdkHelper} from '@bubblewrap/core';
 import {constants, promises as fs} from 'fs';
 import {homedir} from 'os';
-import {basename, delimiter, dirname, isAbsolute, join} from 'path';
+import {basename, dirname, isAbsolute, join, posix, win32} from 'path';
+
+/** Returns absolute PATH entries, including quoted Windows paths and the Path key. */
+export function getPathEntries(env: NodeJS.ProcessEnv, platform: NodeJS.Platform): string[] {
+  const paths = platform === 'win32' ? win32 : posix;
+  const value = env.PATH ?? (platform === 'win32' ? env.Path : undefined) ?? '';
+  return value.split(paths.delimiter)
+      .map((entry) => platform === 'win32' ? entry.replace(/^"(.*)"$/, '$1') : entry)
+      .filter((entry) => (platform !== 'win32' || !entry.includes('"')) &&
+          paths.isAbsolute(entry));
+}
 
 async function* candidatePaths(env: NodeJS.ProcessEnv): AsyncGenerator<string> {
   const java = process.platform === 'win32' ? 'java.exe' : 'java';
-  for (const bin of (env.PATH || '').split(delimiter).filter(isAbsolute)) {
+  for (const bin of getPathEntries(env, process.platform)) {
     try {
       // Follow alternatives (e.g. /usr/bin/java -> /etc/alternatives/java).
       const executable = await fs.realpath(join(bin, java));

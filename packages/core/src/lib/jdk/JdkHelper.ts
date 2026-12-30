@@ -81,7 +81,13 @@ export class JdkHelper {
   static getJavaHome(jdkPath: string, process: NodeJS.Process): string {
     const joinPath = (process.platform === 'win32') ? path.win32.join : path.posix.join;
     if (process.platform === 'darwin') {
-      return joinPath(jdkPath, '/Contents/Home/');
+      const bundledHome = joinPath(jdkPath, '/Contents/Home/');
+      // SDKMAN and some other distributions expose a flat JDK home on macOS.
+      if (!existsSync(joinPath(bundledHome, 'release')) &&
+          existsSync(joinPath(jdkPath, 'release'))) {
+        return joinPath(jdkPath, '/');
+      }
+      return bundledHome;
     } else if (process.platform === 'linux' || process.platform === 'win32') {
       return joinPath(jdkPath, '/');
     }

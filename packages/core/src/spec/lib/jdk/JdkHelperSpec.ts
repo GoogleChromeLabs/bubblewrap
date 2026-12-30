@@ -116,6 +116,35 @@ describe('JdkHelper', () => {
     });
   });
 
+  describe('flat macOS JDK', () => {
+    afterEach(() => mock.restore());
+
+    it('validates a flat SDKMAN JDK and uses it for Java commands and environment', async () => {
+      const root = '/home/user/.sdkman/candidates/java/17.0.2-tem';
+      mock({[root]: {
+        release: 'JAVA_VERSION="17.0.2"',
+        bin: {java: '', javac: ''},
+      }});
+      expect((await JdkHelper.validatePath(root, MACOS_PROCESS)).isOk()).toBeTrue();
+      const helper = new JdkHelper(MACOS_PROCESS, new Config(root, '/sdk'));
+      expect(helper.getJavaHome()).toEqual(root + '/');
+      expect(helper.getJavaBin()).toEqual(root + '/bin/');
+      expect(helper.getEnv()['JAVA_HOME']).toEqual(root + '/');
+      expect(helper.getEnv()['PATH']).toEqual(root + '/bin/:');
+    });
+
+    it('prefers an existing bundle and rejects unsupported flat JDK versions', async () => {
+      mock({
+        bundle: {release: 'JAVA_VERSION="21.0.1"',
+          Contents: {Home: {release: 'JAVA_VERSION="17.0.2"'}}},
+        flat: {release: 'JAVA_VERSION="21.0.1"'},
+      });
+      expect(JdkHelper.getJavaHome('bundle', MACOS_PROCESS)).toEqual('bundle/Contents/Home/');
+      expect((await JdkHelper.validatePath('bundle', MACOS_PROCESS)).isOk()).toBeTrue();
+      expect((await JdkHelper.validatePath('flat', MACOS_PROCESS)).isError()).toBeTrue();
+    });
+  });
+
   describe('getJavaHome', () => {
     it('Creates a Windows environment and checks that the correct Home is returned', async () => {
       mock({

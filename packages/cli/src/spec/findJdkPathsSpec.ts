@@ -17,18 +17,18 @@
 import mock from 'mock-fs';
 import {DirectoryItems} from 'mock-fs/lib/filesystem';
 import {delimiter, join, resolve} from 'path';
-import {findJdkPaths} from '../lib/findJdkPaths';
+import {findJdkPaths, getPathEntries} from '../lib/findJdkPaths';
 
 const executable = mock.file({mode: 0o755, content: ''});
 
-function installation(version: string, compiler = true): DirectoryItems {
+function installation(version: string, compiler = true, flat = false): DirectoryItems {
   const java = process.platform === 'win32' ? 'java.exe' : 'java';
   const javac = process.platform === 'win32' ? 'javac.exe' : 'javac';
   const home = {
     release: `JAVA_VERSION="${version}"`,
     bin: compiler ? {[java]: executable, [javac]: executable} : {[java]: executable},
   };
-  return process.platform === 'darwin' ? {Contents: {Home: home}} : home;
+  return process.platform === 'darwin' && !flat ? {Contents: {Home: home}} : home;
 }
 
 async function collect(env: NodeJS.ProcessEnv): Promise<string[]> {
@@ -57,6 +57,21 @@ describe('findJdkPaths', () => {
     expect(await collect({PATH: path})).toEqual([join(base, 'my jdk')]);
   });
 
+  it('accepts quoted Windows PATH entries and the canonical Path key', () => {
+    const quotedPath = '"C:\\Program Files\\Java\\bin";C:\\jdk\\bin;relative';
+    const expected = ['C:\\Program Files\\Java\\bin', 'C:\\jdk\\bin'];
+    expect(getPathEntries({Path: quotedPath}, 'win32')).toEqual(expected);
+    expect(getPathEntries({PATH: quotedPath, Path: 'C:\\other'}, 'win32')).toEqual(expected);
+    expect(getPathEntries({PATH: '', Path: quotedPath}, 'win32')).toEqual([]);
+    expect(getPathEntries({PATH: '"C:\\jdk\\bin;C:\\other"'}, 'win32')).toEqual([]);
+  });
+
+  it('does not interpret Windows Path or quoting rules on POSIX', () => {
+    expect(getPathEntries({Path: '/ignored'}, 'linux')).toEqual([]);
+    expect(getPathEntries({PATH: '"/jdk/bin":/other/bin:relative'}, 'darwin'))
+        .toEqual(['/other/bin']);
+  });
+
   it('tries SDKMAN current first and the system directory last on Linux', async () => {
     if (process.platform === 'win32') {
       pending('SDKMAN is a Unix source');
@@ -68,8 +83,8 @@ describe('findJdkPaths', () => {
     mock({
       [java]: {
         current: mock.symlink({path: join(java, 'z')}),
-        a: installation('17.0.3'),
-        z: installation('17.0.4'),
+        a: installation('17.0.3', true, true),
+        z: installation('17.0.4', true, true),
       },
       [system]: installation('17.0.5'),
     });
