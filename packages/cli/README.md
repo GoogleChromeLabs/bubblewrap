@@ -520,8 +520,11 @@ Download a version of Android command line tools that is compatible with your OS
 Create a folder and extract the downloaded file into it. This will further install the androidSdk and android SDK manager without needing to install the whole Android IDE.
 
 ### Tell Bubblewrap where the JDK and Android command line tools are
-When running `bubblewrap` for the first time, it will ask where it can find the JDK and Android command
-line tools. So, take note of the location where both were decompressed.
+On first run, Bubblewrap offers compatible JDK 17 installations found on your `PATH`,
+then in SDKMAN! on macOS and Linux, and finally under `/usr/lib/jvm` on Linux. Accept an
+installation to use it, or decline to try the next one. If none is selected, you can still
+let Bubblewrap install a JDK or enter its path yourself. You will also be prompted to
+configure the Android command line tools.
 
 To ensure if you are taking note of the correct location, check if each directory contains the following files:
 - On **Windows** and **Linux**, the correct **OpenJDK** path should contain `bin`, `include` ,`lib`, etc. On **MacOS**,

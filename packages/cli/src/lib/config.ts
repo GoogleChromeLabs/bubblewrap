@@ -18,6 +18,7 @@
 import {join} from 'path';
 import {homedir} from 'os';
 import {Config, Log, ConsoleLog, JdkHelper, AndroidSdkTools} from '@bubblewrap/core';
+import {findJdkPaths} from './findJdkPaths';
 import {JdkInstaller} from './JdkInstaller';
 import {AndroidSdkToolsInstaller} from './AndroidSdkToolsInstaller';
 import {expandHomeDir} from './expandHomeDir';
@@ -59,6 +60,12 @@ async function configAndroidSdk(prompt: Prompt = new InquirerPrompt()): Promise<
 }
 
 async function configureJdk(prompt: Prompt = new InquirerPrompt()): Promise<string> {
+  for await (const jdkPath of findJdkPaths()) {
+    if (await prompt.promptConfirm(messages.promptUseDetectedJdk(jdkPath), true)) {
+      return jdkPath;
+    }
+  }
+
   const jdkInstallRequest = await prompt.promptConfirm(messages.promptInstallJdk, true);
 
   let jdkPath;

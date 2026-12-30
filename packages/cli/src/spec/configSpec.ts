@@ -18,6 +18,8 @@ import {join} from 'path';
 import {homedir} from 'os';
 import {existsSync} from 'fs';
 import {promises as fsPromises} from 'fs';
+import * as discovery from '../lib/findJdkPaths';
+import {enUS as messages} from '../lib/strings';
 import {loadOrCreateConfig} from '../lib/config';
 import {MockLog, JdkHelper, Result, AndroidSdkTools} from '@bubblewrap/core';
 import mock from 'mock-fs';
@@ -29,6 +31,10 @@ const DEFAULT_CONFIG_FILE_PATH = join(DEFAULT_CONFIG_FOLDER, DEFAULT_CONFIG_NAME
 const LEGACY_CONFIG_FOLDER = join(homedir(), '.llama-pack');
 const LEGACY_CONFIG_NAME = 'llama-pack-config.json';
 const LEGACY_CONFIG_FILE_PATH = join(LEGACY_CONFIG_FOLDER, LEGACY_CONFIG_NAME);
+
+async function* detected(...paths: string[]): AsyncGenerator<string> {
+  for (const path of paths) yield path;
+}
 
 describe('config', () => {
   describe('#loadOrCreateConfig', () => {
@@ -92,6 +98,26 @@ describe('config', () => {
       mock.restore();
     });
 
+    it('saves only the detected JDK selected by the user', async () => {
+      mock({[DEFAULT_CONFIG_FILE_PATH]: JSON.stringify({jdkPath: '', androidSdkPath: 'sdk'})});
+      try {
+        spyOn(discovery, 'findJdkPaths').and.returnValue(detected('/first/jdk', '/second/jdk'));
+        const prompt = new MockPrompt();
+        const confirm = spyOn(prompt, 'promptConfirm').and.callThrough();
+        prompt.addMessage('false');
+        prompt.addMessage('true');
+        await loadOrCreateConfig(new MockLog(), prompt);
+        expect(confirm.calls.allArgs()).toEqual([
+          [messages.promptUseDetectedJdk('/first/jdk'), true],
+          [messages.promptUseDetectedJdk('/second/jdk'), true],
+        ]);
+        const saved = JSON.parse(await fsPromises.readFile(DEFAULT_CONFIG_FILE_PATH, 'utf8'));
+        expect(saved.jdkPath).toBe('/second/jdk');
+      } finally {
+        mock.restore();
+      }
+    });
+
     it('checks if both of the files exists in case there are old and new config files',
         async () => {
           // Creates a mock file systes.
@@ -119,7 +145,8 @@ describe('config', () => {
           mock.restore();
         });
 
-    it('expands ~ in the paths typed by the user and saves the expanded paths', async () => {
+    it('allows a manual path after declining a detected JDK and expands ~', async () => {
+      spyOn(discovery, 'findJdkPaths').and.returnValue(detected('/not-my-jdk'));
       const jdkPath = join(homedir(), 'jdk');
       const androidSdkPath = join(homedir(), 'sdk');
       (JdkHelper.validatePath as jasmine.Spy).withArgs(jdkPath)
@@ -130,7 +157,8 @@ describe('config', () => {
         [homedir()]: {},
       });
       const mockPrompt = new MockPrompt();
-      mockPrompt.addMessage('false'); // Should bubblewrap download the JDK?
+      mockPrompt.addMessage('false'); // Decline the detected JDK.
+      mockPrompt.addMessage('false'); // Manual setup instead of downloading.
       mockPrompt.addMessage('~/jdk'); // The path of the jdk.
       mockPrompt.addMessage('false'); // Should bubblewrap download Android SDK?
       mockPrompt.addMessage('~/sdk'); // The path of the androidSdk.
