@@ -494,14 +494,14 @@ export class TwaManifest {
   /**
    * @param {string[]} fieldsToIgnore the fields which needs to be ignored.
    * @param {string} fieldName the name of the given field.
-   * @param {string} oldUrl the url of the old twaManifest.
+   * @param {string | undefined} oldUrl the url of the old twaManifest.
    * @param {WebManifestIcon[]} icons the list of icons from the web manifest.
    * @param {string} iconType the type of the requested icon.
    * @param {number} iconSize the size of the requested icon.
    * @param {URL} webManifestUrl the URL where the webManifest is available.
    * @returns {string | undefined} the new icon url.
    */
-  static getNewIconUrl(fieldsToIgnore: string[], fieldName: string, oldUrl: string,
+  static getNewIconUrl(fieldsToIgnore: string[], fieldName: string, oldUrl: string | undefined,
       icons: WebManifestIcon[], iconType: string, iconSize: number, webManifestUrl: URL):
       string | undefined {
     function resolveIconUrl(icon: WebManifestIcon | null): string | undefined {
@@ -531,10 +531,11 @@ export class TwaManifest {
     const iconUrl = this.getNewIconUrl(fieldsToIgnore, 'icons', oldTwaManifestJson.iconUrl!,
         webManifest.icons!, 'any', MIN_ICON_SIZE, webManifestUrl);
     const maskableIconUrl = this.getNewIconUrl(fieldsToIgnore, 'maskableIcons',
-        oldTwaManifestJson.iconUrl!, webManifest.icons!, 'maskable', MIN_ICON_SIZE, webManifestUrl);
-    const monochromeIconUrl = this.getNewIconUrl(fieldsToIgnore, 'monochromeIcons',
-        oldTwaManifestJson.iconUrl!, webManifest.icons!, 'monochrome', MIN_NOTIFICATION_ICON_SIZE,
+        oldTwaManifestJson.maskableIconUrl, webManifest.icons!, 'maskable', MIN_ICON_SIZE,
         webManifestUrl);
+    const monochromeIconUrl = this.getNewIconUrl(fieldsToIgnore, 'monochromeIcons',
+        oldTwaManifestJson.monochromeIconUrl, webManifest.icons!, 'monochrome',
+        MIN_NOTIFICATION_ICON_SIZE, webManifestUrl);
 
     const fullStartUrl: URL = new URL(webManifest['start_url'] || '/', webManifestUrl);
     const fullScopeUrl: URL = new URL(webManifest['scope'] || '.', webManifestUrl);
