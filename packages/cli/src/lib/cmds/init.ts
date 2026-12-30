@@ -32,9 +32,26 @@ export interface InitArgs {
   chromeosonly?: boolean;
   metaquest?: boolean;
   alphaDependencies?: boolean;
+  playBilling?: boolean | string;
+  locationDelegation?: boolean | string;
 }
 
-async function confirmTwaConfig(twaManifest: TwaManifest, prompt: Prompt): Promise<TwaManifest> {
+function featureFlag(
+    args: InitArgs, name: 'playBilling' | 'locationDelegation'): boolean | undefined {
+  const value = args[name];
+  if (value === undefined || typeof value === 'boolean') {
+    return value;
+  }
+  // minimist returns strings for explicit values such as --playBilling=false.
+  if (value === 'true' || value === 'false') {
+    return value === 'true';
+  }
+  throw new Error(messages.errorInvalidFeatureFlag(name));
+}
+
+async function confirmTwaConfig(
+    twaManifest: TwaManifest, prompt: Prompt, playBilling?: boolean, locationDelegation?: boolean,
+): Promise<TwaManifest> {
   // Warn about the Google Play Family Policy
   prompt.printMessage(messages.warnFamilyPolicy);
 
@@ -137,7 +154,8 @@ async function confirmTwaConfig(twaManifest: TwaManifest, prompt: Prompt): Promi
   );
   twaManifest.monochromeIconUrl = monochromeIconUrl ? monochromeIconUrl.toString() : undefined;
 
-  const playBillingEnabled = await prompt.promptConfirm(messages.promptPlayBilling, false);
+  const playBillingEnabled =
+      playBilling ?? await prompt.promptConfirm(messages.promptPlayBilling, false);
   if (playBillingEnabled) {
     twaManifest.features = {
       ...twaManifest.features,
@@ -148,7 +166,7 @@ async function confirmTwaConfig(twaManifest: TwaManifest, prompt: Prompt): Promi
   }
 
   const locationDelegationEnabled =
-      await prompt.promptConfirm(messages.promptLocationDelegation, false);
+      locationDelegation ?? await prompt.promptConfirm(messages.promptLocationDelegation, false);
   if (locationDelegationEnabled) {
     twaManifest.features = {
       ...twaManifest.features,
@@ -224,6 +242,8 @@ export async function init(
     prompt.printMessage(messages.errorMissingManifestParameter);
     return false;
   }
+  const playBilling = featureFlag(args, 'playBilling');
+  const locationDelegation = featureFlag(args, 'locationDelegation');
   prompt.printMessage(messages.messageInitializingWebManifest(args.manifest));
   // Ensure `targetDirectory` exists.
   const targetDirectory = resolve(process.cwd(), args.directory || './');
@@ -253,7 +273,7 @@ export async function init(
 
   // The default path is "./android-keystore". Make sure it's relative to "targetDirectory".
   twaManifest.signingKey.path = join(targetDirectory, twaManifest.signingKey.path);
-  twaManifest = await confirmTwaConfig(twaManifest, prompt);
+  twaManifest = await confirmTwaConfig(twaManifest, prompt, playBilling, locationDelegation);
   const twaGenerator = new TwaGenerator();
   await twaManifest.saveToFile(join(targetDirectory, '/twa-manifest.json'));
   await generateTwaProject(prompt, twaGenerator, targetDirectory, twaManifest);

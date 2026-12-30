@@ -14,6 +14,7 @@
  *  limitations under the License.
  */
 
+import minimist from 'minimist';
 import mock from 'mock-fs';
 import {Config, KeyTool, TwaGenerator, TwaManifest} from '@bubblewrap/core';
 import {init} from '../lib/cmds/init';
@@ -21,26 +22,25 @@ import {enUS as messages} from '../lib/strings';
 import {MockPrompt} from './mock/MockPrompt';
 
 describe('init', () => {
+  const manifestUrl = 'https://example.com/manifest.json';
+  const config = new Config('/path/to/jdk', '');
+
   beforeEach(() => {
     mock({});
-  });
-
-  afterEach(() => {
-    mock.restore();
-  });
-
-  it('asks for a single password when creating a signing key', async () => {
-    const manifestUrl = 'https://example.com/manifest.json';
     spyOn(TwaManifest, 'fromWebManifest').and.resolveTo(
         TwaManifest.fromWebManifestJson(new URL(manifestUrl), {
           name: 'Example',
           icons: [{src: '/icon.png', sizes: '512x512'}],
         }));
     spyOn(TwaGenerator.prototype, 'createTwaProject').and.resolveTo();
-    const createSigningKey = spyOn(KeyTool.prototype, 'createSigningKey').and.resolveTo();
+  });
 
+  afterEach(() => {
+    mock.restore();
+  });
+
+  function initPrompt(featureAnswers: string[]): MockPrompt {
     const prompt = new MockPrompt();
-    const promptPassword = spyOn(prompt, 'promptPassword').and.callThrough();
     [
       // Web app.
       'example.com', '/',
@@ -49,15 +49,64 @@ describe('init', () => {
       // Launcher icons and splash screen.
       '#FFFFFF', 'https://example.com/icon.png', '',
       // Optional features.
-      '', 'false', 'false',
+      '', ...featureAnswers,
       // Signing key.
       'android.keystore', 'android',
-      // Creation of the signing key.
+    ].forEach((answer) => prompt.addMessage(answer));
+    return prompt;
+  }
+
+  it('enables both optional features without asking for confirmation', async () => {
+    const prompt = initPrompt([]);
+    prompt.addMessage('false');
+    const args = minimist(['--playBilling', '--locationDelegation=true']);
+    await init({manifest: manifestUrl, ...args}, config, prompt);
+
+    const manifest = await TwaManifest.fromFile('twa-manifest.json');
+    expect(manifest.features).toEqual({
+      playBilling: {enabled: true},
+      locationDelegation: {enabled: true},
+    });
+  });
+
+  it('skips both confirmations when the features are explicitly disabled', async () => {
+    const prompt = initPrompt([]);
+    prompt.addMessage('false');
+    const args = minimist(['--no-playBilling', '--locationDelegation=false']);
+    await init({manifest: manifestUrl, ...args}, config, prompt);
+
+    const manifest = await TwaManifest.fromFile('twa-manifest.json');
+    expect(manifest.features).toEqual({});
+  });
+
+  it('still prompts for a feature with no flag', async () => {
+    const prompt = initPrompt(['true']);
+    prompt.addMessage('false');
+    const confirm = spyOn(prompt, 'promptConfirm').and.callThrough();
+    const args = minimist(['--no-locationDelegation']);
+    await init({manifest: manifestUrl, ...args}, config, prompt);
+
+    expect(confirm).toHaveBeenCalledWith(messages.promptPlayBilling, false);
+    const manifest = await TwaManifest.fromFile('twa-manifest.json');
+    expect(manifest.features).toEqual({playBilling: {enabled: true}});
+  });
+
+  it('rejects an invalid feature value before fetching the manifest', async () => {
+    const args = minimist(['--playBilling=maybe']);
+    await expectAsync(init({manifest: manifestUrl, ...args}, config, new MockPrompt()))
+        .toBeRejectedWithError(/--playBilling/);
+    expect(TwaManifest.fromWebManifest).not.toHaveBeenCalled();
+  });
+
+  it('asks for a single password when creating a signing key', async () => {
+    const createSigningKey = spyOn(KeyTool.prototype, 'createSigningKey').and.resolveTo();
+    const prompt = initPrompt(['false', 'false']);
+    const promptPassword = spyOn(prompt, 'promptPassword').and.callThrough();
+    [
       'true', 'Name', 'Unit', 'Organization', 'US', 'store pass',
     ].forEach((answer) => prompt.addMessage(answer));
 
-    await expectAsync(init({manifest: manifestUrl}, new Config('/path/to/jdk', ''), prompt))
-        .toBeResolvedTo(true);
+    await expectAsync(init({manifest: manifestUrl}, config, prompt)).toBeResolvedTo(true);
 
     expect(promptPassword).toHaveBeenCalledTimes(1);
     expect(promptPassword.calls.mostRecent().args[0]).toBe(messages.promptKeystorePassword);
