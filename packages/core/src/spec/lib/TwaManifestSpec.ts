@@ -641,6 +641,49 @@ describe('TwaManifest', () => {
       ]);
     });
 
+    describe('ignored icons', () => {
+      const url = new URL('https://name.github.io/manifest.json');
+      const oldIcons = [
+        {'src': '/old-any.png', 'sizes': '512x512', 'purpose': 'any'},
+        {'src': '/old-maskable.png', 'sizes': '512x512', 'purpose': 'maskable'},
+        {'src': '/old-monochrome.png', 'sizes': '512x512', 'purpose': 'monochrome'},
+      ];
+      const newIcons = [
+        {'src': '/new-any.png', 'sizes': '512x512', 'purpose': 'any'},
+        {'src': '/new-maskable.png', 'sizes': '512x512', 'purpose': 'maskable'},
+        {'src': '/new-monochrome.png', 'sizes': '512x512', 'purpose': 'monochrome'},
+      ];
+
+      it('Keeps the current maskable icon when the field is ignored', async () => {
+        const twaManifest =
+            TwaManifest.fromWebManifestJson(url, {'name': 'name', 'icons': oldIcons});
+        const merged = await TwaManifest.merge(
+            ['maskableIcons'], url, {'name': 'name', 'icons': newIcons}, twaManifest);
+        expect(merged.iconUrl).toBe('https://name.github.io/new-any.png');
+        expect(merged.maskableIconUrl).toBe('https://name.github.io/old-maskable.png');
+        expect(merged.monochromeIconUrl).toBe('https://name.github.io/new-monochrome.png');
+      });
+
+      it('Keeps the current monochrome icon when the field is ignored', async () => {
+        const twaManifest =
+            TwaManifest.fromWebManifestJson(url, {'name': 'name', 'icons': oldIcons});
+        const merged = await TwaManifest.merge(
+            ['monochromeIcons'], url, {'name': 'name', 'icons': newIcons}, twaManifest);
+        expect(merged.iconUrl).toBe('https://name.github.io/new-any.png');
+        expect(merged.maskableIconUrl).toBe('https://name.github.io/new-maskable.png');
+        expect(merged.monochromeIconUrl).toBe('https://name.github.io/old-monochrome.png');
+      });
+
+      it('Adds no maskable or monochrome icon when the fields are ignored', async () => {
+        const twaManifest =
+            TwaManifest.fromWebManifestJson(url, {'name': 'name', 'icons': [oldIcons[0]]});
+        const merged = await TwaManifest.merge(['maskableIcons', 'monochromeIcons'], url,
+            {'name': 'name', 'icons': newIcons}, twaManifest);
+        expect(merged.maskableIconUrl).toBeUndefined();
+        expect(merged.monochromeIconUrl).toBeUndefined();
+      });
+    });
+
     describe('share_target', () => {
       const url = new URL('https://name.github.io/app/manifest.json');
       const webManifest: WebManifestJson = {
