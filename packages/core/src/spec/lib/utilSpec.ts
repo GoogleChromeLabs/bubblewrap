@@ -15,6 +15,7 @@
  */
 
 import * as util from '../../lib/util';
+import {Log} from '../../lib/Log';
 import * as mockFs from 'mock-fs';
 import {existsSync} from 'fs';
 
@@ -325,4 +326,149 @@ describe('util', () => {
               .toEqual(expected);
         });
       });
+
+  function createMockLog(): jasmine.SpyObj<Log> {
+    return jasmine.createSpyObj<Log>('Log', ['debug', 'info', 'warn', 'error', 'setVerbose']);
+  }
+
+  describe('#redactSensitiveCommand', () => {
+    it('Redacts --ks-pass and --key-pass with pass: prefix and quotes', () => {
+      const cmd = 'apksigner sign --ks-pass pass:"my secret" --key-pass=pass:key123456';
+      expect(util.redactSensitiveCommand(cmd))
+          .toEqual('apksigner sign --ks-pass pass:*** --key-pass=pass:***');
+    });
+
+    it('Redacts -storepass and -keypass with fixed mask length', () => {
+      const shortCmd = 'jarsigner -storepass a -keypass muchLongerPassword123';
+      expect(util.redactSensitiveCommand(shortCmd))
+          .toEqual('jarsigner -storepass *** -keypass ***');
+
+      const escapedCmd = 'keytool -genkeypair -storepass "s\\"ecret" -keypass \'k\\\'ey\'';
+      expect(util.redactSensitiveCommand(escapedCmd))
+          .toEqual('keytool -genkeypair -storepass *** -keypass ***');
+    });
+
+    it('Redacts flag/value pairs matched via args without corrupting other flags', () => {
+      const cmd = 'jarsigner -keystore /path/passwords.jks -storepass secret with spaces';
+      const args = ['-keystore', '/path/passwords.jks', '-storepass', 'secret with spaces'];
+      expect(util.redactSensitiveCommand(cmd, args))
+          .toEqual('jarsigner -keystore /path/passwords.jks -storepass ***');
+    });
+  });
+
+  describe('#redactSensitiveArgs', () => {
+    it('Redacts separated flag/value pairs and combined KeyTool elements', () => {
+      expect(util.redactSensitiveArgs([
+        '-keystore',
+        'android.keystore',
+        '-storepass',
+        'mySecret',
+        '--ks-pass',
+        'pass:"pw 2"',
+      ])).toEqual([
+        '-keystore',
+        'android.keystore',
+        '-storepass',
+        '***',
+        '--ks-pass',
+        'pass:***',
+      ]);
+
+      expect(util.redactSensitiveArgs([
+        'keytool',
+        '-keypass "keySecret"',
+        '-storepass "storeSecret"',
+      ])).toEqual([
+        'keytool',
+        '-keypass ***',
+        '-storepass ***',
+      ]);
+    });
+  });
+
+  describe('#execute', () => {
+    it('Redacts passwords from failed command errors and debug logs', async () => {
+      const mockLog = createMockLog();
+      const storePass = 'SuperSecretStorePass123';
+      const keyPass = 'SuperSecretKeyPass456';
+      let caughtError: unknown;
+
+      try {
+        await util.execute([
+          'nonexistent_bubblewrap_test_cmd',
+          `-storepass "${storePass}"`,
+          `-keypass "${keyPass}"`,
+        ], process.env, mockLog);
+      } catch (err) {
+        caughtError = err;
+      }
+
+      expect(caughtError).toEqual(jasmine.any(Error));
+      const execErr = caughtError as Error & {cmd?: string};
+      expect(execErr.message).not.toContain(storePass);
+      expect(execErr.message).not.toContain(keyPass);
+      expect(execErr.message).toContain('-storepass ***');
+      expect(execErr.message).toContain('-keypass ***');
+      if (execErr.stack) {
+        expect(execErr.stack).not.toContain(storePass);
+        expect(execErr.stack).not.toContain(keyPass);
+      }
+      if (execErr.cmd) {
+        expect(execErr.cmd).not.toContain(storePass);
+        expect(execErr.cmd).not.toContain(keyPass);
+        expect(execErr.cmd).toContain('-storepass ***');
+      }
+
+      expect(mockLog.debug).toHaveBeenCalled();
+      const debugMsg = mockLog.debug.calls.mostRecent().args.join(' ');
+      expect(debugMsg).toContain('-storepass ***');
+      expect(debugMsg).not.toContain(storePass);
+      expect(debugMsg).not.toContain(keyPass);
+    });
+  });
+
+  describe('#executeFile', () => {
+    it('Redacts passwords from failed executeFile errors and debug logs', async () => {
+      const mockLog = createMockLog();
+      const ksPass = 'UltraSecretKsPass789';
+      const keyPass = 'UltraSecretKeyPass012';
+      let caughtError: unknown;
+
+      try {
+        await util.executeFile('node', [
+          '-e',
+          'process.exit(2)',
+          '--',
+          '--ks-pass',
+          `pass:"${ksPass}"`,
+          '--key-pass',
+          `pass:"${keyPass}"`,
+        ], process.env, mockLog);
+      } catch (err) {
+        caughtError = err;
+      }
+
+      expect(caughtError).toEqual(jasmine.any(Error));
+      const execErr = caughtError as Error & {cmd?: string};
+      expect(execErr.message).not.toContain(ksPass);
+      expect(execErr.message).not.toContain(keyPass);
+      expect(execErr.message).toContain('--ks-pass pass:***');
+      expect(execErr.message).toContain('--key-pass pass:***');
+      if (execErr.stack) {
+        expect(execErr.stack).not.toContain(ksPass);
+        expect(execErr.stack).not.toContain(keyPass);
+      }
+      if (execErr.cmd) {
+        expect(execErr.cmd).not.toContain(ksPass);
+        expect(execErr.cmd).not.toContain(keyPass);
+        expect(execErr.cmd).toContain('--ks-pass pass:***');
+      }
+
+      expect(mockLog.debug).toHaveBeenCalled();
+      const debugMsg = mockLog.debug.calls.mostRecent().args.join(' ');
+      expect(debugMsg).toContain('pass:***');
+      expect(debugMsg).not.toContain(ksPass);
+      expect(debugMsg).not.toContain(keyPass);
+    });
+  });
 });
