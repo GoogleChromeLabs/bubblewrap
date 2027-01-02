@@ -24,8 +24,8 @@ import {updateVersions} from './shared';
  * @param {string} [args.fieldsToIgnore] the fields that shouldn't be updated.
  */
 export async function merge(args: ParsedArgs): Promise<boolean> {
-  // If there is nothing to ignore, continue with an empty list.
-  const fieldsToIgnore = args.ignore || [];
+  // `args.ignore` is a string, or an array if the parameter is repeated.
+  const fieldsToIgnore = String(args.ignore || '').match(/\w+/g) || [];
   const manifestPath = path.join(process.cwd(), 'twa-manifest.json');
   const twaManifest = await TwaManifest.fromFile(manifestPath);
   const webManifestUrl: URL = twaManifest.webManifestUrl!;
